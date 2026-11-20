@@ -8,3 +8,7 @@ export {
   getDeviceAuthRegistry,
   nativeDeviceCrypto,
 } from "./device-auth";
+export {
+  nativeClientCertificates,
+  type NativeClientCertificates,
+} from "./client-certificates";

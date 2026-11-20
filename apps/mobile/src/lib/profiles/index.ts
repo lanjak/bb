@@ -15,3 +15,7 @@ export {
 } from "./direct-pairing";
 export { type ProfileStoreStatus } from "./profile-store";
 export { useProfileStoreState } from "./use-profile-store";
+export {
+  shouldForgetClientCertificate,
+  supportsClientCertificate,
+} from "./client-certificate";

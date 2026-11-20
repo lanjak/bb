@@ -10,7 +10,11 @@ import {
   type DirectServerCheck,
 } from "@/lib/profiles";
 import type { DeviceAccessRecord } from "@/lib/device-auth";
-import { getDeviceAccessStore, nativeDeviceCrypto } from "@/lib/native";
+import {
+  getDeviceAccessStore,
+  nativeClientCertificates,
+  nativeDeviceCrypto,
+} from "@/lib/native";
 import { describeError } from "@/lib/describe-error";
 import { describeThisDevice } from "@/lib/device-label";
 import { createMobileFetch } from "@/lib/sdk/mobile-fetch";
@@ -149,6 +153,9 @@ export function AddServerScreen() {
       return;
     }
     setSubmit({ phase: "probing" });
+    await nativeClientCertificates
+      ?.prepare(validation.serverUrl)
+      .catch(() => undefined);
     await settle(await checkDirectServer(validation.serverUrl, fetch));
   };
 
