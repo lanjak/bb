@@ -10,14 +10,14 @@ import { flushSync } from "react-dom";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { preventOverlayTriggerSelection } from "@bb/shared-ui/overlay-trigger";
 import { usePortalScopeProps } from "@/lib/portal-scope";
-import { Icon } from "@bb/shared-ui/icon";
+import { Icon, type IconName } from "@bb/shared-ui/icon";
 import { PluginItemIcon } from "@/components/plugin/PluginIcon";
 import {
   firstClientRect,
-  readSelectedMessageMarkdown,
   type MessageProseSelection,
 } from "./SelectableMessageProse.js";
 import type { ThreadTimelineMessageAction } from "./types.js";
+import { createAddToChatAction } from "@/components/code/line-selection-actions.js";
 
 const SELECTION_ACTION_BUTTON_CLASS =
   "inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-xs text-foreground transition-colors hover:bg-surface-recessed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring select-none disabled:pointer-events-none disabled:opacity-40 max-md:pointer-coarse:min-h-7 max-md:pointer-coarse:px-2 max-md:pointer-coarse:py-1";
@@ -25,10 +25,18 @@ const SELECTION_MENU_COLLISION_PADDING = 8;
 const SELECTION_MENU_CONTENT_CLASS =
   "pointer-events-auto z-50 flex w-auto items-center gap-0.5 rounded-md border bg-popover p-0.5 text-popover-foreground shadow-md outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95";
 
+export interface TimelineSelectionMenuAction {
+  icon: IconName;
+  key?: string;
+  label: string;
+  onSelect: () => void;
+}
+
 export interface TimelineSelectionMenuProps {
   selection: MessageProseSelection | null;
   onAddToChat?: (text: string) => void;
   actions?: readonly ThreadTimelineMessageAction[];
+  selectionActions?: readonly TimelineSelectionMenuAction[];
   onDismiss: () => void;
   container?: HTMLElement | null;
 }
@@ -153,6 +161,24 @@ function messageActionButton(
   };
 }
 
+function selectionActionButton(
+  action: TimelineSelectionMenuAction,
+): SelectionMenuButton {
+  return {
+    key: action.key ?? action.label,
+    icon: (
+      <Icon
+        name={action.icon}
+        className={SELECTION_ICON_CLASS}
+        aria-hidden="true"
+      />
+    ),
+    label: action.label,
+    disabled: false,
+    activate: action.onSelect,
+  };
+}
+
 function ActionButton({
   action,
   onDismiss,
@@ -206,6 +232,7 @@ export function TimelineSelectionMenu({
   selection,
   onAddToChat,
   actions = [],
+  selectionActions = [],
   onDismiss,
   container,
 }: TimelineSelectionMenuProps) {
@@ -247,26 +274,29 @@ export function TimelineSelectionMenu({
 
   if (!selection) return null;
 
+  const addToChat = onAddToChat ? createAddToChatAction(onAddToChat) : null;
   const buttons: SelectionMenuButton[] = [
-    ...(onAddToChat
+    ...(addToChat
       ? [
           {
             key: "add-to-chat",
             icon: (
               <Icon
-                name="MessageSquarePlus"
+                name={
+                  addToChat.icon.kind === "core" ? addToChat.icon.name : "Zap"
+                }
                 className={SELECTION_ICON_CLASS}
                 aria-hidden="true"
               />
             ),
-            label: "Add to chat",
+            label: addToChat.label,
             disabled: false,
-            activate: () =>
-              onAddToChat(readSelectedMessageMarkdown() ?? selection.text),
+            activate: () => addToChat.run({ text: selection.text }),
           },
         ]
       : []),
     ...actions.map(messageActionButton),
+    ...selectionActions.map(selectionActionButton),
   ];
   if (buttons.length === 0) return null;
 
