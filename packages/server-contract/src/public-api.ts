@@ -131,6 +131,7 @@ import {
   type HostDirectoryQuery,
   type HostDiscoveredReposResponse,
   type HostEnrollmentCommandResponse,
+  type HostReconnectQuery,
   type HostReconnectResponse,
   type HostListQuery,
   type HostGetQuery,
@@ -336,6 +337,7 @@ import {
   hostListQuerySchema,
   hostGetQuerySchema,
   hostDeleteQuerySchema,
+  hostReconnectQuerySchema,
   hostProviderCliStatusQuerySchema,
   environmentCleanupQuerySchema,
   hostCloneDefaultPathQuerySchema,
@@ -959,7 +961,9 @@ export const publicApiRoutes = {
     reconnect: defineRoute({
       path: "/hosts/:id/reconnect-commands",
       method: "post",
-      request: noRequest<PathId>(),
+      request: optionalQueryRequest<PathId, HostReconnectQuery>(
+        hostReconnectQuerySchema,
+      ),
       response: jsonResponse<HostReconnectResponse>({ status: 201 }),
     }),
     update: defineRoute({
