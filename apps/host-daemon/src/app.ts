@@ -31,6 +31,7 @@ import {
 } from "./runtime-manager.js";
 import { WatchManager } from "./watch-manager.js";
 import { ConnectTunnelClient } from "./connect-tunnel/index.js";
+import { HostPortRelayManager } from "./host-ports/relay.js";
 import { TerminalManager } from "./terminals/terminal-manager.js";
 import {
   createServerClient,
@@ -935,6 +936,14 @@ export async function createHostDaemonApp(
 
   let requestDaemonRestart = (): void => undefined;
   let requestMachineShutdown = async (): Promise<void> => undefined;
+  const hostPortRelays = new HostPortRelayManager({
+    target: () => routes.active(),
+    hostKey: options.hostKey,
+    logger: options.logger,
+    sendToServer: (message) => {
+      sendServerMessage(message);
+    },
+  });
   const connection = new ServerConnection({
     routes,
     hostKey: options.hostKey,
@@ -992,6 +1001,7 @@ export async function createHostDaemonApp(
         ports: message.ports,
       });
     },
+    onHostPortConnect: (message) => hostPortRelays.connect(message),
     onTerminalMessage: (message) => terminalManager.handleMessage(message),
     onSessionOpened: async (session) => {
       sessionState.value = session.sessionId;
@@ -1097,6 +1107,7 @@ export async function createHostDaemonApp(
       await options.closeMachineAuthProxy?.();
       await localApi?.close();
       connectTunnel.shutdown();
+      hostPortRelays.closeAll();
       await watchManager.shutdown();
       disposeParcelWatcherBackend();
       await terminalManager.shutdownAll();
