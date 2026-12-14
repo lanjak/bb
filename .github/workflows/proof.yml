@@ -13,7 +13,7 @@ jobs:
       matrix:
         include:
           - { name: base, sha: 1df26c3a8407b0ceae6ea0276e3961e7ccfc0b34 }
-          - { name: fix, sha: 59088529fc021a5742dea3bc01e1405433cc49fd }
+          - { name: fix, sha: a08d6fccc8eb56975f35ff8a435c45b26b885225 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { persist-credentials: false, path: proof }
