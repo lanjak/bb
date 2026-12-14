@@ -24,6 +24,8 @@ jobs:
       - run: npm install --global pnpm@12.26.0
       - run: pnpm install --frozen-lockfile --ignore-scripts --filter "@bb/server..."
         working-directory: bb
+      - run: node scripts/generate-profile-worker.mjs
+        working-directory: bb/packages/process-utils
       - name: Unpack the published bb-app 0.52.0 and pack it as the server does
         shell: bash
         run: |
