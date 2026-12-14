@@ -1,0 +1,63 @@
+name: 9777 windows proof
+on:
+  push:
+    branches: [tmp/9777-windows-proof]
+permissions:
+  contents: read
+jobs:
+  pack:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: base, sha: 1df26c3a8407b0ceae6ea0276e3961e7ccfc0b34 }
+          - { name: fix, sha: 7dc73f99d70861ad4b90b5db6edd831dd614477a }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false, path: proof }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false, path: bb, ref: "${{ matrix.sha }}" }
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with: { node-version: 22.x, package-manager-cache: false }
+      - run: npm install --global pnpm@12.26.0
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter "@bb/server..."
+        working-directory: bb
+      - name: Unpack the published bb-app 0.52.0 and pack it as the server does
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm pack bb-app@0.52.0
+          tar xzf bb-app-0.52.0.tgz
+          cp proof/pack.mjs bb/apps/server/pack-tmp.mjs
+          root=$(pwd -W)
+          cd bb/apps/server
+          node --conditions=source --import tsx pack-tmp.mjs "$root/bb" "$root/package" "$root/out"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with: { name: "${{ matrix.name }}", path: out }
+  install:
+    needs: pack
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        name: [base, fix]
+        package: [host, full]
+    steps:
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with: { node-version: 22.x, package-manager-cache: false }
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with: { name: "${{ matrix.name }}", path: in }
+      - name: Install the archive and run bb
+        env: { NAME: "${{ matrix.name }}", PACKAGE: "${{ matrix.package }}" }
+        run: |
+          set -uo pipefail
+          tar tvzf "in/$PACKAGE.tgz" | grep -E 'dist/(bb|bb\.js)$'
+          npm install -g --allow-scripts=better-sqlite3,node-pty,@parcel/watcher --prefix "$PWD/prefix" "$PWD/in/$PACKAGE.tgz" >install.log 2>&1 || { tail -20 install.log; exit 1; }
+          cli="$PWD/prefix/lib/node_modules/bb-app/host-daemon/dist/bb"
+          ls -l "$cli"
+          "$cli" --version; echo "RESULT $NAME $PACKAGE direct exit=$?"
+          BB_CLI="$cli" "$PWD/prefix/bin/bb" --version; echo "RESULT $NAME $PACKAGE launcher exit=$?"
