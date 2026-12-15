@@ -2372,6 +2372,29 @@ describe("acp bridge", () => {
     ).not.toContain("session/set_model");
   });
 
+  it("returns the agent's error for a model its session models state does not list", async () => {
+    const requestLog = join(workspaceDir, "unlisted-session-model.jsonl");
+
+    await expect(
+      startThread({
+        envVars: {
+          FAKE_ACP_MODELS_FIELD: "1",
+          FAKE_ACP_REQUEST_LOG: requestLog,
+        },
+        model: "fake/missing",
+      }).then(({ providerThreadId }) =>
+        completeTurnWith(
+          providerThreadId,
+          "echo-selected-model",
+          executionOptions({ model: "fake/missing" }),
+        ),
+      ),
+    ).rejects.toThrow("model not found: fake/missing");
+    expect(
+      loggedAcpRequests(requestLog).map((request) => request.method),
+    ).not.toContain("session/prompt");
+  });
+
   it.each([false, true])(
     "selects ACP-native models from session models state (config error: %s)",
     async (configError) => {

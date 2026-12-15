@@ -1803,11 +1803,9 @@ async function selectAcpNativeModel(args: {
   const sessionModelsIncludeSelection = availableSessionModels.some(
     (model) => model.modelId === selection.modelId,
   );
-  const shouldSetModel =
-    (modelOption && modelOption.currentValue !== selection.modelId) ||
-    (!modelOption &&
-      sessionModelsIncludeSelection &&
-      models?.currentModelId !== selection.modelId);
+  const shouldSetModel = modelOption
+    ? modelOption.currentValue !== selection.modelId
+    : models !== undefined && models.currentModelId !== selection.modelId;
   if (shouldSetModel) {
     let configState: AcpConfigStateResult | null = null;
     let setModel = !modelOption;
